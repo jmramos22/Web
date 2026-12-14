@@ -34,7 +34,14 @@ function formatAvailabilityRange(start, end) {
     });
     const startDate = new Date(start);
     const endDate = new Date(end);
-    return `${dateFormatter.format(startDate)}, ${timeFormatter.format(startDate)}–${timeFormatter.format(endDate)}`;
+    const formattedStartDate = dateFormatter.format(startDate);
+    const formattedEndDate = dateFormatter.format(endDate);
+    const startTime = timeFormatter.format(startDate);
+    const endTime = timeFormatter.format(endDate);
+
+    return formattedStartDate === formattedEndDate
+        ? `${formattedStartDate}, ${startTime}–${endTime}`
+        : `${formattedStartDate}, ${startTime}–${formattedEndDate}, ${endTime}`;
 }
 
 // Filtra y actualiza el desplegable de materias segun el semestre seleccionado

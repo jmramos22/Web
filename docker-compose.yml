@@ -1,118 +1,214 @@
-name: taller-laravel
+name: ${COMPOSE_PROJECT_NAME:-tutorias}
 
-x-app-env: &app-env
-  APP_ENV: ${APP_ENV:-local}
-  DB_CONNECTION: ${DB_CONNECTION:-pgsql}
+x-api-environment: &api-environment
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_TIMEZONE: ${APP_TIMEZONE:-America/Mazatlan}
+  APP_URL: ${PUBLIC_API_URL:-http://localhost:8001}
+  WEB_BASE_URL: ${PUBLIC_WEB_URL:-http://localhost:8000}
+  APP_KEY: ${API_APP_KEY:-}
+  DB_CONNECTION: pgsql
   DB_HOST: db
   DB_PORT: 5432
-  DB_DATABASE: ${DB_DATABASE:-laravel}
-  DB_USERNAME: ${DB_USERNAME:-laravel}
-  DB_PASSWORD: ${DB_PASSWORD:-secret}
+  DB_DATABASE: ${DB_DATABASE:-tutorias}
+  DB_USERNAME: ${DB_USERNAME:-tutorias}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+  CACHE_STORE: redis
+  SESSION_DRIVER: redis
+  QUEUE_CONNECTION: redis
   REDIS_HOST: redis
   REDIS_PORT: 6379
   MONGO_HOST: mongodb
   MONGO_PORT: 27017
-  MONGO_DATABASE: ${MONGO_DATABASE:-laravel}
-  MONGO_USERNAME: ${MONGO_USERNAME:-laravel}
-  MONGO_PASSWORD: ${MONGO_PASSWORD:-secret}
-  CACHE_STORE: redis
-  SESSION_DRIVER: redis
-  QUEUE_CONNECTION: redis
+  MONGO_DATABASE: ${MONGO_DATABASE:-tutorias}
+  MONGO_USERNAME: ${MONGO_USERNAME:-tutorias}
+  MONGO_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD in .env}
+  CORS_ALLOWED_ORIGINS: ${PUBLIC_WEB_URL:-http://localhost:8000}
+  MAIL_MAILER: ${MAIL_MAILER:-smtp}
+  MAIL_HOST: ${MAIL_HOST:-mailpit}
+  MAIL_PORT: ${MAIL_PORT:-1025}
+  MAIL_USERNAME: ${MAIL_USERNAME:-}
+  MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+  MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-}
+  MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@tutorias.local}
+  MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Tutorías UAS}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
 
 services:
-  app:
+  web:
     build:
       context: .
       dockerfile: docker/php/Dockerfile
-      target: development
-    image: taller-laravel/app:dev
-    container_name: taller_app
+      target: production
     restart: unless-stopped
-    working_dir: /var/www/html
-    volumes:
-      - .:/var/www/html:cached
-      - vendor-data:/var/www/html/vendor
     environment:
-      <<: *app-env
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: ${PUBLIC_WEB_URL:-http://localhost:8000}
+      APP_KEY: ${WEB_APP_KEY:-}
+      API_BASE_URL: ${PUBLIC_API_URL:-http://localhost:8001}
+      SESSION_DRIVER: file
+    volumes:
+      - web-key:/var/www/html/storage/app/keys
+      - web-public:/var/www/html/public
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - app-net
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:-example.invalid}
+      API_DOMAIN: ${API_DOMAIN:-example.invalid}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - webserver
+      - apiserver
+    networks:
+      - app-net
+
+  webserver:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${APP_BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-8000}:80"
+    volumes:
+      - web-public:/var/www/html/public:ro
+      - ./docker/nginx/web.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+    networks:
+      - app-net
+
+  api:
+    build:
+      context: ../api
+      dockerfile: docker/php/Dockerfile
+      target: production
+    restart: unless-stopped
+    environment:
+      <<: *api-environment
+    volumes:
+      - api-key:/var/www/html/storage/app/keys
+      - tutor-files:/var/www/html/storage/app/private
+      - api-public:/var/www/html/public
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    networks:
+      - app-net
+
+  apiserver:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${APP_BIND_ADDRESS:-0.0.0.0}:${API_PORT:-8001}:80"
+    volumes:
+      - api-public:/var/www/html/public:ro
+      - ./docker/nginx/api.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+    networks:
+      - app-net
+
+  migrate:
+    build:
+      context: ../api
+      dockerfile: docker/php/Dockerfile
+      target: production
+    command: ["php", "artisan", "migrate", "--seed", "--force"]
+    environment:
+      <<: *api-environment
+    volumes:
+      - api-key:/var/www/html/storage/app/keys
     depends_on:
       db:
         condition: service_healthy
       redis:
-        condition: service_started
-      mongodb:
-        condition: service_started
+        condition: service_healthy
     networks:
-      - taller_net
+      - app-net
 
-  webserver:
-    image: nginx:1.27-alpine
-    container_name: taller_nginx
+  queue:
+    build:
+      context: ../api
+      dockerfile: docker/php/Dockerfile
+      target: production
+    command: ["php", "artisan", "queue:work", "--tries=3", "--backoff=5"]
     restart: unless-stopped
-    ports:
-      - "${APP_PORT:-8000}:80"
+    environment:
+      <<: *api-environment
     volumes:
-      - .:/var/www/html:cached
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - api-key:/var/www/html/storage/app/keys
+      - api-public:/var/www/html/public
+      - tutor-files:/var/www/html/storage/app/private
     depends_on:
-      - app
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     networks:
-      - taller_net
-
-  node:
-    image: node:20-alpine
-    container_name: taller_node
-    working_dir: /var/www/html
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
-    ports:
-      - "${VITE_PORT:-5173}:5173"
-    volumes:
-      - .:/var/www/html:cached
-    networks:
-      - taller_net
+      - app-net
 
   db:
     image: postgres:16-alpine
-    container_name: taller_db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_DATABASE:-laravel}
-      POSTGRES_USER: ${DB_USERNAME:-laravel}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+      POSTGRES_DB: ${DB_DATABASE:-tutorias}
+      POSTGRES_USER: ${DB_USERNAME:-tutorias}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - "${DB_FORWARD_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_FORWARD_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./docker/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
-    command: postgres -c config_file=/etc/postgresql/postgresql.conf
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-laravel} -d ${DB_DATABASE:-laravel}"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 10
     networks:
-      - taller_net
+      - app-net
 
   redis:
     image: redis:7-alpine
-    container_name: taller_redis
     restart: unless-stopped
     volumes:
       - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
-      - taller_net
+      - app-net
 
   mongodb:
     image: mongo:7
-    container_name: taller_mongo
     restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-rootsecret}
-      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-laravel}
-      MONGO_APP_USERNAME: ${MONGO_USERNAME:-laravel}
-      MONGO_APP_PASSWORD: ${MONGO_PASSWORD:-secret}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-tutorias}
+      MONGO_APP_USERNAME: ${MONGO_USERNAME:-tutorias}
+      MONGO_APP_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD in .env}
     ports:
-      - "${MONGO_FORWARD_PORT:-27017}:27017"
+      - "127.0.0.1:${MONGO_FORWARD_PORT:-27017}:27017"
     volumes:
       - mongo-data:/data/db
       - ./docker/mongo/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
@@ -122,43 +218,27 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - taller_net
+      - app-net
 
   mailpit:
     image: axllent/mailpit:latest
-    container_name: taller_mailpit
     restart: unless-stopped
     ports:
-      - "${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     networks:
-      - taller_net
-
-  queue:
-    build:
-      context: .
-      dockerfile: docker/php/Dockerfile
-      target: development
-    image: taller-laravel/app:dev
-    container_name: taller_queue
-    restart: unless-stopped
-    command: php artisan queue:work --tries=3 --backoff=5
-    working_dir: /var/www/html
-    volumes:
-      - .:/var/www/html:cached
-    environment:
-      <<: *app-env
-    depends_on:
-      - app
-      - redis
-    networks:
-      - taller_net
+      - app-net
 
 networks:
-  taller_net:
-    driver: bridge
+  app-net:
 
 volumes:
   db-data:
   redis-data:
-  vendor-data:
   mongo-data:
+  api-key:
+  web-key:
+  api-public:
+  web-public:
+  tutor-files:
+  caddy-data:
+  caddy-config:
