@@ -157,7 +157,7 @@ Estados recomendados: **Pendiente**, **En progreso**, **En revisión**, **En pru
 | 4 | Búsqueda y solicitud | HU-07, HU-08 | Pendiente | — | — | — |
 | 5 | Gestión de citas y cancelación | HU-09, HU-11 | Pendiente | — | — | Política de cancelación acordada y pruebas |
 | 6 | Cierre y reseñas | HU-12, HU-10; completar HU-07 | Pendiente | — | — | — |
-| 7 | Integración y liberación | E2E, calidad, documentación, despliegue | Pendiente | — | — | Demo integrada y lista de pruebas |
+| 7 | Integración y liberación | E2E, calidad, documentación, despliegue | En pruebas | — | — | API 31/31; web 3/3; build Vite y configuración Compose validados. Arranque Docker/E2E y demo pendientes |
 
 ## Rutina de control recomendada
 

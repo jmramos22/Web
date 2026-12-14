@@ -22,13 +22,15 @@
             <p class="card-copy">Completa tus datos para comenzar.</p>
 
             {{-- Contenedor para errores de la API --}}
-            <div id="error-container" class="error-list" style="display: none;">
+            <div id="error-container" class="error-list" role="alert" aria-live="assertive" style="display: none;">
                 <ul id="error-list"></ul>
             </div>
 
             <div id="success-container" class="success-list" style="display: none;">
-                <p>¡Cuenta creada! Inicia sesión con la contraseña que elegiste.</p>
-                <button type="button" id="continue-btn">Continuar al perfil</button>
+                <p>¡Cuenta creada! Verifica tu correo institucional antes de iniciar sesión.</p>
+                <p id="verification-message" role="status" aria-live="polite"></p>
+                <button type="button" id="resend-verification-btn">Reenviar correo de verificación</button>
+                <a href="/login">Ir a iniciar sesión</a>
             </div>
 
             <form id="register-form" data-api-base-url="{{ rtrim((string) config('services.api.base_url'), '/') }}">
@@ -58,7 +60,8 @@
 
                 <div class="form-group">
                     <label for="password">Contraseña</label>
-                    <input type="password" id="password" name="password" autocomplete="new-password" placeholder="Crea una contraseña" required>
+                    <input type="password" id="password" name="password" autocomplete="new-password" minlength="12" placeholder="Crea una contraseña segura" required>
+                    <small>Al menos 12 caracteres, mayúsculas, minúsculas, números y símbolos.</small>
                 </div>
 
                 <button type="submit">Crear cuenta</button>

@@ -19,6 +19,8 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/loginblade.js',
                 'resources/js/registerblade.js',
+                'resources/js/forgot-password.js',
+                'resources/js/reset-password.js',
                 'resources/js/dashboardblade.js',
                 'resources/js/panel-estudianteblade.js',
                 'resources/js/solicitar-sesion.js',

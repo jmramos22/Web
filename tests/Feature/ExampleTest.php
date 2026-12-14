@@ -19,10 +19,12 @@ class ExampleTest extends TestCase
     {
         config(['services.api.base_url' => 'https://api.example.test/']);
 
-        foreach (['/login', '/register', '/dashboard', '/panel', '/panel/tutor'] as $path) {
+        foreach (['/login', '/register', '/forgot-password', '/reset-password', '/dashboard', '/panel', '/panel/tutor'] as $path) {
             $this->get($path)
                 ->assertOk()
                 ->assertSee('api.example.test', false);
         }
+
+        $this->get('/email/verified')->assertOk()->assertSee('Tu correo institucional fue verificado.');
     }
 }

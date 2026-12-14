@@ -23,8 +23,12 @@
             <p class="card-copy">Inicia sesión para continuar con tus tutorías.</p>
 
             {{-- Contenedor para errores que vienen de la API --}}
-            <div id="error-container" class="error-list" style="display: none;">
+            <div id="error-container" class="error-list" role="alert" aria-live="assertive" style="display: none;">
                 <ul id="error-list"></ul>
+            </div>
+            <div id="verification-resend" hidden>
+                <button type="button" id="resend-verification-btn">Reenviar correo de verificación</button>
+                <p id="verification-message" role="status" aria-live="polite"></p>
             </div>
 
             <form id="login-form" data-api-base-url="{{ rtrim((string) config('services.api.base_url'), '/') }}">
@@ -42,6 +46,7 @@
             </form>
 
             <div class="links">
+                <p><a href="/forgot-password">¿Olvidaste tu contraseña?</a></p>
                 <p>¿Aún no tienes cuenta? <a href="/register">Regístrate aquí</a></p>
             </div>
         </section>

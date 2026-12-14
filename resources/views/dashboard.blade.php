@@ -91,6 +91,25 @@
                         <span class="detail-value" id="user-rol">Cargando...</span>
                     </div>
                 </div>
+                <form id="profile-form" class="profile-edit-form">
+                    <h3>Editar información personal</h3>
+                    <p id="profile-message" class="password-message" role="status" aria-live="polite"></p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="profile-first-name">Nombre</label>
+                            <input id="profile-first-name" name="nombre" maxlength="100" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="profile-last-name">Apellido</label>
+                            <input id="profile-last-name" name="apellido" maxlength="100" required>
+                        </div>
+                    </div>
+                    <div id="profile-career-group" class="form-group" hidden>
+                        <label for="profile-career">Carrera</label>
+                        <select id="profile-career" name="carrera"></select>
+                    </div>
+                    <button class="update-button" type="submit">Guardar perfil</button>
+                </form>
             </section>
 
             <section class="password-card" aria-labelledby="password-title">

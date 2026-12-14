@@ -36,10 +36,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const navCarreras = document.getElementById('nav-carreras');
     const navSolicitudes = document.getElementById('nav-solicitudes');
     const navPostulaciones = document.getElementById('nav-postulaciones');
+    const navReportes = document.getElementById('nav-reportes');
     const secUsuarios = document.getElementById('section-usuarios');
     const secCarreras = document.getElementById('section-carreras');
     const secSolicitudes = document.getElementById('section-solicitudes');
     const secPostulaciones = document.getElementById('section-postulaciones');
+    const secReportes = document.getElementById('section-reportes');
 
     // --- LÓGICA DE SECCIONES ADMINISTRATIVAS ---
     const adminSections = [
@@ -47,6 +49,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         { navigation: navCarreras, section: secCarreras },
         { navigation: navSolicitudes, section: secSolicitudes },
         { navigation: navPostulaciones, section: secPostulaciones },
+        { navigation: navReportes, section: secReportes },
     ];
 
     /**
@@ -58,6 +61,68 @@ document.addEventListener('DOMContentLoaded', async () => {
             navigation.classList.toggle('active', isSelected);
             section.style.display = isSelected ? 'block' : 'none';
         });
+
+        navReportes.addEventListener('click', () => loadAdminReports());
+
+        async function loadAdminReports() {
+            const status = document.getElementById('admin-reports-status');
+            status.textContent = 'Cargando reportes...';
+
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/admin/reports`, { headers });
+                const report = await response.json();
+                if (!response.ok) {
+                    throw new Error(report.message || 'No se pudieron cargar los reportes.');
+                }
+
+                const totals = report.totales;
+                document.getElementById('report-users').textContent = totals.usuarios;
+                document.getElementById('report-tutors').textContent = totals.tutores;
+                document.getElementById('report-requests').textContent = totals.solicitudes;
+                document.getElementById('report-pending').textContent = totals.pendientes;
+                document.getElementById('report-completed').textContent = totals.completadas;
+                document.getElementById('report-rating').textContent = totals.calificacion_promedio
+                    ? `${Number(totals.calificacion_promedio).toFixed(1)} / 5`
+                    : 'Sin calificaciones';
+
+                const monthlyRows = document.getElementById('report-monthly');
+                monthlyRows.replaceChildren();
+                report.ultimos_seis_meses.forEach((month) => {
+                    const row = document.createElement('tr');
+                    [month.mes, month.solicitudes, month.completadas,
+                        month.promedio_calificacion === null
+                            ? '—'
+                            : `${Number(month.promedio_calificacion).toFixed(1)} / 5`]
+                        .forEach((value) => {
+                            const cell = document.createElement('td');
+                            cell.textContent = value;
+                            row.appendChild(cell);
+                        });
+                    monthlyRows.appendChild(row);
+                });
+
+                const tutors = document.getElementById('report-top-tutors');
+                tutors.replaceChildren();
+                if (report.tutores_destacados.length === 0) {
+                    const empty = document.createElement('li');
+                    empty.textContent = 'Aún no hay sesiones completadas.';
+                    tutors.appendChild(empty);
+                } else {
+                    report.tutores_destacados.forEach((tutor) => {
+                        const item = document.createElement('li');
+                        item.textContent = `${tutor.tutor} · ${tutor.sesiones} sesiones · ${
+                            tutor.promedio_calificacion === null
+                                ? 'Sin calificación'
+                                : `${Number(tutor.promedio_calificacion).toFixed(1)} / 5`
+                        }`;
+                        tutors.appendChild(item);
+                    });
+                }
+                status.textContent = 'Reportes actualizados.';
+            } catch (error) {
+                status.textContent = error.message || 'No fue posible conectar con la API.';
+            }
+        }
     }
 
     // Conecta cada opción del menú con su sección correspondiente.
@@ -573,6 +638,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.location.replace('/login');
                 return;
             }
+
             // Analiza la respuesta de la API y maneja los errores o actualiza la lista de solicitudes según corresponda.
             async function loadTutorApplications() {
                 const applicationStatus = document.getElementById('admin-tutor-applications-status');

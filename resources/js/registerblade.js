@@ -86,11 +86,9 @@ form.addEventListener('submit', async (e) => {
             li.textContent = 'La API no devolvió el token de acceso. Intenta nuevamente o contacta al administrador.';
             errorList.appendChild(li);
 
-            // Caso 2: Registro exitoso y recepcion del token
+            // Caso 2: Registro exitoso, falta confirmar el correo institucional.
         } else if (res.ok) {
-            //Guardar el token de autenticacion en la sesion local del navegador 
             localStorage.setItem('auth_token', data.token);
-            // Ocultar el formulario y mostrar el mensaje de exito
             form.style.display = 'none';
             successContainer.style.display = 'block';
 
@@ -127,7 +125,27 @@ form.addEventListener('submit', async (e) => {
     }
 });
 
-// El usuario continúa al perfil después de crear la cuenta.
-document.getElementById('continue-btn').addEventListener('click', () => {
-    window.location.href = '/dashboard';
+document.getElementById('resend-verification-btn').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const message = document.getElementById('verification-message');
+    button.disabled = true;
+
+    try {
+        const response = await fetch(`${apiBaseUrl}/api/email/verification-notification`, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+            },
+        });
+        const data = await response.json();
+        message.textContent = response.ok
+            ? data.message
+            : data.message || 'No se pudo reenviar el correo. Intenta iniciar sesión o solicita ayuda.';
+    } catch (error) {
+        message.textContent = 'No fue posible conectar con la API.';
+        console.error(error);
+    } finally {
+        button.disabled = false;
+    }
 });

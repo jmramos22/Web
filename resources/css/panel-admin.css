@@ -698,7 +698,33 @@ header p {
 }
 
 @media (max-width: 700px) {
+    body {
+        display: block;
+        height: auto;
+        min-height: 100vh;
+        overflow: auto;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+
+    .sidebar-menu {
+        padding: 14px;
+    }
+
+    .sidebar-menu > ul:first-of-type {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .sidebar-menu > ul:first-of-type li {
+        flex: 1 1 160px;
+    }
+
     .main-content {
+        min-width: 0;
         padding: 24px 18px;
     }
 
@@ -751,6 +777,55 @@ header p {
     font-weight: 600;
     cursor: pointer;
     outline: none;
+}
+
+.admin-report-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.admin-report-grid article {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.admin-report-grid span {
+    color: #64748b;
+    font-size: 0.82rem;
+}
+
+.admin-report-grid strong {
+    color: #1e293b;
+    font-size: 1.5rem;
+}
+
+#section-reportes h3 {
+    margin: 22px 0 12px;
+    color: #1e293b;
+}
+
+.admin-report-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.admin-report-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.admin-report-table th,
+.admin-report-table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
 }
 
 .role-select:focus {

@@ -1,0 +1,9 @@
+{$WEB_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy webserver:80
+}
+
+{$API_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy apiserver:80
+}

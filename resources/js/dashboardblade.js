@@ -17,6 +17,8 @@ const avatarImage = document.getElementById('user-avatar');
 const avatarFallback = document.getElementById('avatar-fallback');
 const avatarMessage = document.getElementById('avatar-message');
 const removeAvatarButton = document.getElementById('remove-avatar-btn');
+const profileForm = document.getElementById('profile-form');
+const profileMessage = document.getElementById('profile-message');
 
 // Mantiene el avatar predeterminado visible si la imagen guardada no está disponible.
 avatarImage.addEventListener('error', () => {
@@ -47,6 +49,24 @@ avatarImage.addEventListener('error', () => {
         document.getElementById('user-correo').textContent  = user.correo_institucional || '';
         document.getElementById('user-carrera').textContent = user.carrera || '';
         document.getElementById('user-rol').textContent     = user.rol || '';
+        profileForm.elements.nombre.value = user.nombre || '';
+        profileForm.elements.apellido.value = user.apellido || '';
+
+        if (user.rol === 'ESTUDIANTE') {
+            const careerSelect = profileForm.elements.carrera;
+            const careersResponse = await fetch(`${apiBaseUrl}/api/carreras`, {
+                headers: { 'Accept': 'application/json' },
+            });
+            if (!careersResponse.ok) {
+                throw new Error('No se pudo cargar el catálogo de carreras.');
+            }
+            const careers = await careersResponse.json();
+            careerSelect.replaceChildren(new Option('Selecciona tu carrera', ''));
+            careers.forEach((career) => {
+                careerSelect.add(new Option(career.nombre, career.nombre, false, career.nombre === user.carrera));
+            });
+            document.getElementById('profile-career-group').hidden = false;
+        }
 
         // Muestra la fotografía guardada; si no existe, permanece visible el icono predeterminado.
         if (user.image_url) {
@@ -60,6 +80,49 @@ avatarImage.addEventListener('error', () => {
         document.getElementById('user-nombre').textContent = 'Error al cargar datos';
     }
 })();
+
+profileForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = profileForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    profileMessage.className = 'password-message';
+    profileMessage.textContent = 'Guardando cambios...';
+
+    try {
+        const payload = {
+            nombre: profileForm.elements.nombre.value.trim(),
+            apellido: profileForm.elements.apellido.value.trim(),
+        };
+        if (!document.getElementById('profile-career-group').hidden) {
+            payload.carrera = profileForm.elements.carrera.value;
+        }
+
+        const response = await fetch(`${apiBaseUrl}/api/user/profile`, {
+            method: 'PATCH',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || Object.values(data.errors || {}).flat().join(' '));
+        }
+
+        document.getElementById('user-nombre').textContent = `${data.user.nombre} ${data.user.apellido}`;
+        document.getElementById('user-carrera').textContent = data.user.carrera || '';
+        profileMessage.textContent = data.message;
+        profileMessage.classList.add('success');
+    } catch (error) {
+        profileMessage.textContent = error.message || 'No fue posible guardar los cambios.';
+        profileMessage.classList.add('error');
+    } finally {
+        button.disabled = false;
+    }
+});
 
 // =============================================
 // 3. Subir fotografía a Laravel + MongoDB

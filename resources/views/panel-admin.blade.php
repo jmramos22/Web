@@ -24,6 +24,7 @@
                 <li><a href="#" id="nav-carreras"><span class="icon">●</span> Catálogo académico</a></li>
                 <li><a href="#" id="nav-solicitudes"><span class="icon">●</span> Solicitudes de Tutoría</a></li>
                 <li><a href="#" id="nav-postulaciones"><span class="icon">●</span> Postulaciones a Tutor</a></li>
+                <li><a href="#" id="nav-reportes"><span class="icon">●</span> Reportes</a></li>
             </ul>
             <ul>
                 <li class="logout-item"><a href="#" id="logout-btn"><span class="icon">●</span> Cerrar sesión</a></li>
@@ -131,6 +132,34 @@
             <div class="card">
                 <p id="admin-requests-status" role="status" aria-live="polite">Cargando solicitudes...</p>
                 <ul id="lista-solicitudes" class="data-list"></ul>
+            </div>
+        </section>
+
+        <section id="section-reportes" style="display: none;">
+            <header>
+                <h2>RESULTADOS DEL SERVICIO</h2>
+                <h1>Reportes de tutorías</h1>
+                <p>Resumen operativo, evolución reciente y tutores con más sesiones completadas.</p>
+            </header>
+            <div class="card">
+                <p id="admin-reports-status" role="status" aria-live="polite">Cargando reportes...</p>
+                <div class="admin-report-grid">
+                    <article><span>Usuarios</span><strong id="report-users">—</strong></article>
+                    <article><span>Tutores</span><strong id="report-tutors">—</strong></article>
+                    <article><span>Solicitudes</span><strong id="report-requests">—</strong></article>
+                    <article><span>Pendientes</span><strong id="report-pending">—</strong></article>
+                    <article><span>Completadas</span><strong id="report-completed">—</strong></article>
+                    <article><span>Promedio de calificación</span><strong id="report-rating">—</strong></article>
+                </div>
+                <h3>Actividad de los últimos seis meses</h3>
+                <div class="admin-report-table-wrap">
+                    <table class="admin-report-table">
+                        <thead><tr><th>Mes</th><th>Solicitudes</th><th>Completadas</th><th>Calificación media</th></tr></thead>
+                        <tbody id="report-monthly"></tbody>
+                    </table>
+                </div>
+                <h3>Tutores destacados</h3>
+                <ul id="report-top-tutors" class="data-list"></ul>
             </div>
         </section>
 

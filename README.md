@@ -1,58 +1,75 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Tutorías UAS
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación web Laravel/Vite para estudiantes, tutores y administradores, conectada a la API Laravel que vive en el repositorio hermano `api`.
 
-## About Laravel
+## Requisitos
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Docker Desktop (Windows/macOS) o Docker Engine + Compose plugin (Linux).
+- Los directorios `web` y `api` deben estar al mismo nivel:
+  ```text
+  proyectos/
+  ├── web/
+  └── api/
+  ```
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+El Compose de este repositorio construye ambos proyectos juntos; no requiere PHP, Composer ni Node instalados en el equipo anfitrión.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Primer arranque
 
-## Learning Laravel
+1. Copia `.env.example` a `.env`:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. Edita `.env` antes del primer arranque:
+   - Asigna contraseñas largas y únicas a `DB_PASSWORD`, `MONGO_PASSWORD` y `MONGO_ROOT_PASSWORD`.
+   - Define `ADMIN_EMAIL` y `ADMIN_PASSWORD` para crear la cuenta administrativa inicial.
+   - Las claves de Laravel se generan al iniciar y persisten en volúmenes Docker.
+   - Estas variables deben estar en `web/.env`, junto al `docker-compose.yml`; Docker Compose no toma automáticamente las variables de `api/.env`.
+3. Desde el directorio `web`, inicia todo el stack:
+   ```powershell
+   docker compose up --build -d
+   ```
+   Compose prepara PostgreSQL, ejecuta migraciones y datos del catálogo, y levanta los dos Laravel, Redis, MongoDB, cola y Mailpit.
+4. Accede a:
+   - Aplicación: `http://localhost:8000`
+   - API: `http://localhost:8001`
+   - Bandeja de correo de desarrollo: `http://localhost:8025`
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Consulta el estado con `docker compose ps` y los registros con `docker compose logs -f api queue`.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Las cuentas nuevas deben verificar su correo institucional antes de iniciar sesión. En desarrollo, abre el mensaje de verificación desde Mailpit. El enlace de recuperación de contraseña también aparecerá ahí.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Probarlo desde otros dispositivos de la red
 
-## Agentic Development
+Configura en `.env` las URLs accesibles desde esos dispositivos, por ejemplo `http://192.168.1.20:8000` y `http://192.168.1.20:8001` en `PUBLIC_WEB_URL` y `PUBLIC_API_URL`. Deja `APP_BIND_ADDRESS=0.0.0.0`, permite los puertos 8000 y 8001 en el firewall del anfitrión y reinicia los servicios `web`, `api` y `apiserver`.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Despliegue público con HTTPS
 
-```bash
-composer require laravel/boost --dev
+Apunta dos dominios al servidor, define `PUBLIC_WEB_URL` y `PUBLIC_API_URL` con `https://`, configura `WEB_DOMAIN` y `API_DOMAIN`, y usa `APP_BIND_ADDRESS=127.0.0.1`. Inicia el proxy HTTPS incluido:
 
-php artisan boost:install
+```powershell
+docker compose --profile https up --build -d
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Caddy solicita y renueva certificados automáticamente si el DNS y los puertos 80/443 del servidor están disponibles. Para enviar correo real, configura las variables SMTP `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` y `MAIL_ENCRYPTION`; no uses Mailpit en producción. Nunca publiques `.env`.
 
-## Contributing
+## Comandos habituales
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```powershell
+docker compose ps
+docker compose logs -f
+docker compose down
+```
 
-## Code of Conduct
+`docker compose down` conserva la base de datos. **No uses `docker compose down -v` salvo que quieras eliminar los datos persistidos.**
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Verificación local
 
-## Security Vulnerabilities
+Con PHP/Composer y Node instalados:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```powershell
+php artisan test --compact
+npm run build
+```
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Las pruebas de API están en el repositorio `api`; desde ahí ejecuta `php artisan test --compact`.

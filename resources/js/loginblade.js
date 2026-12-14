@@ -47,6 +47,16 @@ form.addEventListener('submit', async (e) => {
         } else {
             // Mostrar errores de validación o credenciales incorrectas
             errorContainer.style.display = 'block';
+            if (data.code === 'email_not_verified') {
+                if (data.token) {
+                    localStorage.setItem('auth_token', data.token);
+                    document.getElementById('verification-resend').hidden = false;
+                }
+                const li = document.createElement('li');
+                li.textContent = data.message;
+                errorList.appendChild(li);
+                return;
+            }
             if (data.errors) {
                 // Convierte los errores recibidos en elementos de lista para mostrarlos al usuario.
                 Object.values(data.errors).flat().forEach(msg => {
@@ -66,5 +76,28 @@ form.addEventListener('submit', async (e) => {
         li.textContent = 'No fue posible conectar con la API.';
         errorList.appendChild(li);
         console.error(err);
+    }
+});
+
+document.getElementById('resend-verification-btn').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const message = document.getElementById('verification-message');
+    button.disabled = true;
+
+    try {
+        const response = await fetch(`${apiBaseUrl}/api/email/verification-notification`, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+            },
+        });
+        const data = await response.json();
+        message.textContent = data.message || 'No se pudo reenviar el correo.';
+    } catch (error) {
+        message.textContent = 'No fue posible conectar con la API.';
+        console.error(error);
+    } finally {
+        button.disabled = false;
     }
 });
